@@ -221,6 +221,7 @@ export const AccommodationSection: React.FC<AccommodationSectionProps> = ({
           accommodation_sub_option_label: guestHouse.name,
           arc_hotel_preferences: [],
           place: "",
+          place_label: "",
         }));
       }
     }
@@ -242,6 +243,7 @@ export const AccommodationSection: React.FC<AccommodationSectionProps> = ({
           accommodation_sub_option_label: arcHotel.name,
           guest_house_preferences: [],
           place: "",
+          place_label: "",
         }));
       }
     }
@@ -263,6 +265,7 @@ export const AccommodationSection: React.FC<AccommodationSectionProps> = ({
           guest_house_preferences: [],
           arc_hotel_preferences: [],
           place: "",
+          place_label: "",
         }));
       }
     }
@@ -510,6 +513,13 @@ export const AccommodationSection: React.FC<AccommodationSectionProps> = ({
     }
   };
 
+  const resetDraftForm = () => {
+    setForm(getEmptyAccommodation());
+    setArcSearchCity({ id: null, label: "" });
+    setEditIndex(null);
+    setErrors({});
+  };
+
   const handleSubmit = () => {
     if (!validateForm()) {
       toast.error("Please fix validation errors before adding");
@@ -540,24 +550,36 @@ export const AccommodationSection: React.FC<AccommodationSectionProps> = ({
       toast.success("Accommodation added successfully");
     }
 
-    setForm(getEmptyAccommodation());
-    setEditIndex(null);
-    setErrors({});
+    resetDraftForm();
   };
 
   const handleEdit = (index: number) => {
+    const row = accommodation[index];
     setEditIndex(index);
-    setForm(accommodation[index]);
+    setForm(row);
+    setArcSearchCity({
+      id: row.place ? parseInt(String(row.place), 10) : null,
+      label: row.place_label || "",
+    });
     setErrors({});
+  };
+
+  const handlePlaceChange = (id: number | null, label: string) => {
+    setForm((prev) => ({
+      ...prev,
+      place: id ? String(id) : "",
+      place_label: label,
+    }));
+    if (errors.place) {
+      setErrors((prev) => ({ ...prev, place: "" }));
+    }
   };
 
   const handleDelete = (index: number) => {
     if (window.confirm("Delete this accommodation?")) {
       setAccommodation(accommodation.filter((_, i) => i !== index));
       if (editIndex !== null && editIndex >= index) {
-        setForm(getEmptyAccommodation());
-        setEditIndex(null);
-        setErrors({});
+        resetDraftForm();
       }
       toast.success("Accommodation deleted");
     }
@@ -592,6 +614,10 @@ export const AccommodationSection: React.FC<AccommodationSectionProps> = ({
       label: "Place",
       render: (row: AccommodationFormData) => {
         if (row.place_label) return row.place_label;
+        if (row.place) {
+          const city = cities.find((c) => String(c.id) === String(row.place));
+          if (city) return city.city_name;
+        }
         if (row.arc_hotel_preferences && row.arc_hotel_preferences.length > 0) {
           const hotel = arcHotels.find(
             (h) => h.id === row.arc_hotel_preferences[0],
@@ -640,9 +666,7 @@ export const AccommodationSection: React.FC<AccommodationSectionProps> = ({
         onChange={(checked) => {
           setNotRequired(checked);
           if (checked) {
-            setForm(getEmptyAccommodation());
-            setEditIndex(null);
-            setErrors({});
+            resetDraftForm();
           }
         }}
         section="accommodation"
@@ -686,14 +710,23 @@ export const AccommodationSection: React.FC<AccommodationSectionProps> = ({
                     const subOption = currentSubOptions.find(
                       (s) => String(s.id) === value,
                     );
-                    setForm({
-                      ...form,
+                    // Clear place, place_label, and arcSearchCity together so a stale label
+                    // never remains displayed while form.place is empty.
+                    setArcSearchCity({ id: null, label: "" });
+                    setForm((prev) => ({
+                      ...prev,
                       accommodation_sub_option: value,
                       accommodation_sub_option_label: subOption?.name || "",
                       guest_house_preferences: [],
                       arc_hotel_preferences: [],
                       place: "",
-                    });
+                      place_label: "",
+                    }));
+                    setErrors((prev) => ({
+                      ...prev,
+                      accommodation_sub_option: "",
+                      place: "",
+                    }));
                   }}
                   options={[
                     {
@@ -720,13 +753,7 @@ export const AccommodationSection: React.FC<AccommodationSectionProps> = ({
                     cities={cities}
                     value={form.place ? parseInt(form.place) : null}
                     displayValue={form.place_label}
-                    onChange={(id, label) =>
-                      setForm({
-                        ...form,
-                        place: id ? String(id) : "",
-                        place_label: label,
-                      })
-                    }
+                    onChange={handlePlaceChange}
                     placeholder="Enter location for entitlement calculation"
                     error={errors.place}
                   />
@@ -749,6 +776,9 @@ export const AccommodationSection: React.FC<AccommodationSectionProps> = ({
                           place: id ? String(id) : "",
                           place_label: label,
                         }));
+                        if (errors.place) {
+                          setErrors((prev) => ({ ...prev, place: "" }));
+                        }
                       }}
                       placeholder="Enter city to find ARC hotels"
                     />
@@ -785,13 +815,7 @@ export const AccommodationSection: React.FC<AccommodationSectionProps> = ({
                     cities={cities}
                     value={form.place ? parseInt(form.place) : null}
                     displayValue={form.place_label}
-                    onChange={(id, label) =>
-                      setForm({
-                        ...form,
-                        place: id ? String(id) : "",
-                        place_label: label,
-                      })
-                    }
+                    onChange={handlePlaceChange}
                     placeholder="Enter location"
                     error={errors.place}
                   />

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { Combobox, ComboboxInput, ComboboxOptions, ComboboxOption } from "@headlessui/react";
 import { cn } from "@/lib/utils";
 import { MapPin, Check } from "lucide-react";
@@ -35,6 +35,12 @@ export const CityCombobox: React.FC<CityComboboxProps> = ({
   disabled,
 }) => {
   const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    if (value == null && !displayValue) {
+      setQuery("");
+    }
+  }, [value, displayValue]);
 
   const normalize = (str: string) =>
     str.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -83,6 +89,7 @@ export const CityCombobox: React.FC<CityComboboxProps> = ({
       <Combobox
         value={selectedCity}
         onChange={(city) => {
+          setQuery("");
           if (city) {
             const location = [city.state_name, city.country_name].filter(Boolean).join(", ");
             onChange(city.id, location ? `${city.city_name} (${location})` : city.city_name);
@@ -106,7 +113,7 @@ export const CityCombobox: React.FC<CityComboboxProps> = ({
                 disabled && "opacity-50 cursor-not-allowed bg-muted"
               )}
               displayValue={(city: City | null) => {
-                if (!city) return displayValue;
+                if (!city) return value != null ? displayValue : "";
                 const location = [city.state_name, city.country_name].filter(Boolean).join(", ");
                 return location ? `${city.city_name} (${location})` : city.city_name;
               }}
