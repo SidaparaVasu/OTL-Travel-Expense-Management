@@ -9,6 +9,7 @@ from apps.travel.services.refresh_application_booking_status import (
     refresh_application_booking_status,
 )
 from apps.travel.services.travel_desk_display import (
+    get_travel_desk_spoc_emails,
     is_primary_spoc_for_application as _is_primary_spoc_for_application,
     user_is_travel_desk,
 )
@@ -88,22 +89,11 @@ def _notify_booking_closed(booking: Booking, closed_by, closure_reason: str, all
             cc_emails.append(desk_user.email)
 
         try:
-            from apps.authentication.models.spoc import LocationSPOCAssignment
             profile = application.employee.get_profile()
-            if profile and profile.base_location:
-                spoc_ids = (
-                    LocationSPOCAssignment.objects
-                    .filter(locations=profile.base_location, is_active=True)
-                    .values_list('user_id', flat=True)
-                )
-                if spoc_ids:
-                    from apps.authentication.models import User as AuthUser
-                    spocs = AuthUser.objects.filter(
-                        id__in=spoc_ids, is_active=True
-                    ).exclude(email='')
-                    for u in spocs:
-                        if u.email and u.email not in cc_emails:
-                            cc_emails.append(u.email)
+            emp_location = profile.base_location if profile and profile.base_location else None
+            for email in get_travel_desk_spoc_emails(emp_location):
+                if email not in cc_emails:
+                    cc_emails.append(email)
         except Exception:
             logger.exception("Failed to resolve SPOC CC for closed booking %s", booking.id)
 
