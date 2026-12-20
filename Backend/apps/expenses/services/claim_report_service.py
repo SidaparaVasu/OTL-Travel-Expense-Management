@@ -21,6 +21,9 @@ from apps.travel.models import TravelApplication
 CLAIM_REPORT_EXPORT_HEADERS = [
     "Travel Request ID",
     "Travel Purpose",
+    "IO Number",
+    "GL Code",
+    "Sanction Reference Number",
     "Claim ID",
     "Employee Name",
     "Employee ID",
@@ -60,6 +63,7 @@ def get_claim_report_base_queryset():
             "employee__organizational_profile__department",
             "status",
             "travel_application",
+            "travel_application__general_ledger",
         )
         .prefetch_related(
             "travel_application__trip_details__from_location",
@@ -119,6 +123,11 @@ def apply_claim_report_filters(
             else:
                 # try to match travel_request_id pattern (TR-XXXX-YYYYNNNN)
                 q |= Q(travel_application__travel_request_number__icontains=search)
+            q |= (
+                Q(travel_application__internal_order__icontains=search)
+                | Q(travel_application__general_ledger__gl_code__icontains=search)
+                | Q(travel_application__sanction_number__icontains=search)
+            )
             queryset = queryset.filter(q)
 
     return queryset
@@ -153,6 +162,25 @@ def _combine_datetime_str(date_val, time_val) -> str:
     else:
         dt = datetime.combine(date_val, dtime(0, 0))
     return dt.strftime("%d-%b-%Y %H:%M")
+
+
+def _extract_tr_reference_fields(app: Optional[TravelApplication]) -> dict:
+    """Extract IO, GL, and Sanction reference values from a TravelApplication."""
+    if not app:
+        return {
+            "internal_order": "",
+            "general_ledger": "",
+            "sanction_number": "",
+        }
+    gl = app.general_ledger
+    gl_text = ""
+    if gl:
+        gl_text = f"{gl.gl_code} - {gl.vertical_name}" if gl.vertical_name else gl.gl_code
+    return {
+        "internal_order": app.internal_order or "",
+        "general_ledger": gl_text,
+        "sanction_number": app.sanction_number or "",
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -258,6 +286,7 @@ def serialize_claim_report_row(claim: ExpenseClaim) -> dict:
         "claim_id": claim.id,
         "travel_request_id": tr.get_travel_request_id() if tr else None,
         "travel_purpose": tr.purpose if tr else "",
+        **_extract_tr_reference_fields(tr),
         "employee_name": employee.get_full_name() or employee.username,
         "employee_id": employee_id,
         "employee_email": employee.email,
@@ -294,6 +323,9 @@ def claim_row_to_excel(row: dict) -> list:
     return [
         row.get("travel_request_id") or "",
         row.get("travel_purpose") or "",
+        row.get("internal_order") or "",
+        row.get("general_ledger") or "",
+        row.get("sanction_number") or "",
         row.get("claim_id") or "",
         row.get("employee_name") or "",
         row.get("employee_id") or "",
@@ -338,6 +370,7 @@ def get_pending_to_be_raised_queryset():
             "employee__organizational_profile",
             "employee__organizational_profile__base_location",
             "employee__organizational_profile__department",
+            "general_ledger",
         )
         .prefetch_related(
             "trip_details",
@@ -378,6 +411,11 @@ def apply_pending_to_be_raised_filters(
                 q |= Q(id=int(search))
             else:
                 q |= Q(travel_request_number__icontains=search)
+            q |= (
+                Q(internal_order__icontains=search)
+                | Q(general_ledger__gl_code__icontains=search)
+                | Q(sanction_number__icontains=search)
+            )
             queryset = queryset.filter(q)
     return queryset
 
@@ -437,6 +475,7 @@ def serialize_pending_claim_row(app: TravelApplication, status_code: str = "pend
         "claim_id": None,
         "travel_request_id": app.get_travel_request_id(),
         "travel_purpose": app.purpose,
+        **_extract_tr_reference_fields(app),
         "employee_name": employee.get_full_name() or employee.username,
         "employee_id": employee_id,
         "employee_email": employee.email,
@@ -479,6 +518,7 @@ def get_settlement_overdue_queryset():
             "employee__organizational_profile",
             "employee__organizational_profile__base_location",
             "employee__organizational_profile__department",
+            "general_ledger",
         )
         .prefetch_related(
             "trip_details",
