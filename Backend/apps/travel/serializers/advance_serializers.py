@@ -19,6 +19,7 @@ class AdvanceWorkspaceListSerializer(serializers.ModelSerializer):
     employee_id = serializers.CharField(source='employee.employee_id', read_only=True)
     department = serializers.CharField(source='employee.department.name', read_only=True, default="")
     grade = serializers.CharField(source='employee.grade.name', read_only=True, default="")
+    location = serializers.SerializerMethodField()
     
     travel_request_id = serializers.CharField(source='get_travel_request_id', read_only=True)
     travel_dates = serializers.SerializerMethodField()
@@ -32,9 +33,20 @@ class AdvanceWorkspaceListSerializer(serializers.ModelSerializer):
         model = TravelApplication
         fields = [
             'id', 'travel_request_id', 'employee_name', 'employee_id', 
-            'department', 'grade', 'created_at', 'status', 
+            'department', 'grade', 'location', 'created_at', 'status', 
             'advance_amount', 'travel_dates', 'advance_status', 'advance_processing'
         ]
+
+    def get_location(self, obj):
+        employee = getattr(obj, 'employee', None)
+        if not employee:
+            return ""
+        profile = getattr(employee, 'organizational_profile', None)
+        if profile and profile.base_location:
+            return profile.base_location.location_name or ""
+        if getattr(employee, 'base_location', None):
+            return employee.base_location.location_name or ""
+        return ""
 
     def get_travel_dates(self, obj):
         start = obj.get_travel_start_date()

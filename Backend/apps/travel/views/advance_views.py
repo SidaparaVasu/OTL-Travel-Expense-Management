@@ -21,9 +21,22 @@ class AdvanceWorkspaceViewSet(BranchFilterMixin, viewsets.ReadOnlyModelViewSet):
     """
     permission_classes = [IsAuthenticated]
     # Filter queryset base: apps with bookings having estimated cost > 0
-    queryset = TravelApplication.objects.filter(
-        trip_details__bookings__estimated_cost__gt=0
-    ).distinct().exclude(status__in=['draft', 'submitted', 'cancelled', 'rejected_manager', 'rejected_chro', 'rejected_ceo'])
+    queryset = (
+        TravelApplication.objects.filter(
+            trip_details__bookings__estimated_cost__gt=0
+        )
+        .select_related(
+            'employee',
+            'employee__department',
+            'employee__grade',
+            'employee__base_location',
+            'employee__organizational_profile__base_location',
+            'advance_processing',
+        )
+        .prefetch_related('trip_details__bookings')
+        .distinct()
+        .exclude(status__in=['draft', 'submitted', 'cancelled', 'rejected_manager', 'rejected_chro', 'rejected_ceo'])
+    )
     
     def get_serializer_class(self):
         if self.action == 'retrieve':

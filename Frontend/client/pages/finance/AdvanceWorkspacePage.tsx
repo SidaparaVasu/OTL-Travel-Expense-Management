@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, Filter, IndianRupee, CheckCircle, Clock, Printer, Loader2} from "lucide-react";
+import { Search, Filter, IndianRupee, CheckCircle, Clock, Printer, Loader2, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { financeAdvanceAPI } from "@/src/api/finance-advance";
 import { ROUTES } from "@/routes/routes";
@@ -62,8 +62,9 @@ const AdvanceWorkspacePage = () => {
 
   const filteredRequests = advanceRequests.filter(
     (req) =>
-      req.travel_request_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      req.employee_name.toLowerCase().includes(searchTerm.toLowerCase()),
+      req.travel_request_id?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      req.employee_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      req.location?.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   return (
@@ -112,7 +113,7 @@ const AdvanceWorkspacePage = () => {
           />
           <input
             type="text"
-            placeholder="Search by TR ID or Employee Name..."
+            placeholder="Search by TR ID, Employee Name, or Location..."
             className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -140,6 +141,9 @@ const AdvanceWorkspacePage = () => {
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Employee
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Location
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Trip Dates
@@ -173,6 +177,12 @@ const AdvanceWorkspacePage = () => {
                       </div>
                       <div className="text-xs text-gray-500">
                         {req.department} • {req.grade}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center gap-1.5 text-sm text-gray-700">
+                        <MapPin className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                        <span>{req.location || "—"}</span>
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">

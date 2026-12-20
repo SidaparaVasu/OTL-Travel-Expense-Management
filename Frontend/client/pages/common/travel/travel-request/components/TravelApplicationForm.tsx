@@ -650,7 +650,10 @@ export const TravelApplicationForm: React.FC = () => {
                       booking.sub_option_name || "",
                     estimated_cost: booking.estimated_cost || "",
                     special_instruction: booking.special_instruction || "",
-                    place: booking.booking_details?.place || null,
+                    place: booking.booking_details?.place
+                      ? String(booking.booking_details.place)
+                      : "",
+                    place_label: booking.booking_details?.place_name || "",
                     check_in_date: booking.booking_details?.check_in_date || "",
                     check_in_time: booking.booking_details?.check_in_time || "",
                     check_out_date:
@@ -659,6 +662,8 @@ export const TravelApplicationForm: React.FC = () => {
                       booking.booking_details?.check_out_time || "",
                     meal_preference:
                       booking.booking_details?.meal_preference || "",
+                    guest_house_preferences:
+                      booking.booking_details?.guest_house_preferences || [],
                     arc_hotel_preferences:
                       booking.booking_details?.arc_hotel_preferences || [],
                     // Bulk file — pre-fill from server for edit mode

@@ -96,6 +96,32 @@ def resolve_primary_travel_desk_for_application(application):
     return spoc_user if user_is_travel_desk(spoc_user) else None
 
 
+def get_travel_desk_spoc_emails(location, exclude_user_id=None) -> list[str]:
+    """Return active Travel Desk SPOC email addresses assigned to `location`."""
+    if not location:
+        return []
+    from apps.authentication.models import User
+    from apps.authentication.models.spoc import LocationSPOCAssignment
+
+    qs = LocationSPOCAssignment.objects.filter(
+        locations=location,
+        is_active=True,
+        role__name__in=list(TRAVEL_DESK_ROLE_NAMES),
+    )
+    if exclude_user_id is not None:
+        qs = qs.exclude(user_id=exclude_user_id)
+
+    spoc_user_ids = qs.values_list("user_id", flat=True).distinct()
+    if not spoc_user_ids:
+        return []
+
+    emails = []
+    for u in User.objects.filter(id__in=spoc_user_ids, is_active=True).exclude(email=""):
+        if user_is_travel_desk(u) and u.email not in emails:
+            emails.append(u.email)
+    return emails
+
+
 def resolve_handling_travel_desk_user(booking: Booking):
     """
     Booking handler first, then application-level travel desk owner.

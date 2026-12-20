@@ -40,6 +40,9 @@ interface ClaimReportRow {
   claim_id: number | null;
   travel_request_id: string | null;
   travel_purpose: string;
+  internal_order: string;
+  general_ledger: string;
+  sanction_number: string;
   employee_name: string;
   employee_id: string;
   employee_email: string;
@@ -282,6 +285,29 @@ const DABreakdownTable: React.FC<{ entries: DABreakdownEntry[] }> = ({
   );
 };
 
+const ReferenceDetailRows: React.FC<{ row: ClaimReportRow }> = ({ row }) => (
+  <>
+    <div className="flex justify-between gap-4">
+      <span className="text-slate-500 whitespace-nowrap">IO Number</span>
+      <span className="font-medium text-slate-700 text-right break-words">
+        {row.internal_order || "—"}
+      </span>
+    </div>
+    <div className="flex justify-between gap-4">
+      <span className="text-slate-500 whitespace-nowrap">GL Code</span>
+      <span className="font-medium text-slate-700 text-right break-words">
+        {row.general_ledger || "—"}
+      </span>
+    </div>
+    <div className="flex justify-between gap-4">
+      <span className="text-slate-500 whitespace-nowrap">Sanction Ref. No.</span>
+      <span className="font-medium text-slate-700 text-right break-words">
+        {row.sanction_number || "—"}
+      </span>
+    </div>
+  </>
+);
+
 const ClaimRow: React.FC<{ row: ClaimReportRow; idx: number }> = ({
   row,
   idx,
@@ -305,6 +331,34 @@ const ClaimRow: React.FC<{ row: ClaimReportRow; idx: number }> = ({
           <div className="text-slate-400 font-sans mt-0.5">
             Claim #{row.claim_id}
           </div>
+        </td>
+
+        {/* IO / GL / Sanction */}
+        <td className="px-4 py-3 text-xs text-slate-600 max-w-[220px]">
+          {row.internal_order || row.general_ledger || row.sanction_number ? (
+            <div className="space-y-0.5">
+              {row.internal_order && (
+                <div className="truncate" title={`IO: ${row.internal_order}`}>
+                  <span className="text-slate-400">IO:</span>{" "}
+                  <span className="font-medium text-slate-700">{row.internal_order}</span>
+                </div>
+              )}
+              {row.general_ledger && (
+                <div className="truncate" title={`GL: ${row.general_ledger}`}>
+                  <span className="text-slate-400">GL:</span>{" "}
+                  <span className="font-medium text-slate-700">{row.general_ledger}</span>
+                </div>
+              )}
+              {row.sanction_number && (
+                <div className="truncate" title={`Sanction: ${row.sanction_number}`}>
+                  <span className="text-slate-400">Sanction:</span>{" "}
+                  <span className="font-medium text-slate-700">{row.sanction_number}</span>
+                </div>
+              )}
+            </div>
+          ) : (
+            <span className="text-slate-400">—</span>
+          )}
         </td>
 
         {/* Employee */}
@@ -384,7 +438,7 @@ const ClaimRow: React.FC<{ row: ClaimReportRow; idx: number }> = ({
       {/* Expanded detail row */}
       {expanded && (
         <tr className="bg-slate-50 border-b border-slate-200">
-          <td colSpan={9} className="px-6 py-4">
+          <td colSpan={10} className="px-6 py-4">
             {row.status_code === "pending_to_be_raised" || row.status_code === "settlement_overdue" ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Travel & Employee Details */}
@@ -405,6 +459,7 @@ const ClaimRow: React.FC<{ row: ClaimReportRow; idx: number }> = ({
                       <span className="text-slate-500">Travel Purpose</span>
                       <span className="font-medium text-slate-700 break-words max-w-[300px] text-right">{row.travel_purpose || "—"}</span>
                     </div>
+                    <ReferenceDetailRows row={row} />
                   </div>
                 </div>
 
@@ -494,6 +549,7 @@ const ClaimRow: React.FC<{ row: ClaimReportRow; idx: number }> = ({
                       <span className="text-slate-500">Travel Purpose</span>
                       <span className="font-medium text-slate-700 break-words max-w-[200px] text-right">{row.travel_purpose || "—"}</span>
                     </div>
+                    <ReferenceDetailRows row={row} />
                     {row.status_code === "paid" && (
                       <>
                         <div className="flex justify-between border-t pt-1.5 mt-1">
@@ -829,7 +885,7 @@ export default function ClaimReportExportPage() {
               <input
                 id="claim-report-search"
                 type="text"
-                placeholder="Employee name, ID, travel request ID…"
+                placeholder="Employee name, ID, TR ID, IO, GL, Sanction…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleFetch()}
@@ -936,6 +992,7 @@ export default function ClaimReportExportPage() {
                       {[
                         "#",
                         "Travel Request ID",
+                        "IO / GL / Sanction",
                         "Employee",
                         "Unit Location",
                         "Trip Start / Origin",
