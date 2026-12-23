@@ -240,6 +240,25 @@ def annotate_read_status(queryset, user):
     )
 
 
+def with_desk_trip_details(queryset):
+    """
+    Prefetch trip_details (ordered by id, with locations pre-loaded) into the
+    ``desk_ordered_trips`` attribute on each application.  This eliminates the
+    N+1 queries that would otherwise be fired by
+    TravelDeskApplicationListSerializer.get_first_trip() for every row on the
+    page.
+    """
+    from django.db.models import Prefetch
+
+    trips = TripDetails.objects.select_related(
+        "from_location__state",
+        "to_location__state",
+    ).order_by("id")
+    return queryset.prefetch_related(
+        Prefetch("trip_details", queryset=trips, to_attr="desk_ordered_trips")
+    )
+
+
 class TravelDeskApplicationListView(BranchFilterMixin, APIView):
     """
     Travel Desk Application List with branch-based access control.
@@ -327,7 +346,7 @@ class TravelDeskApplicationListView(BranchFilterMixin, APIView):
                 ro_qs = ro_qs.filter(is_read_by_me=True)
             elif read_status == 'read_by_location':
                 ro_qs = ro_qs.filter(is_read_by_location=True)
-            ro_qs = ro_qs.order_by("-submitted_at")[:50]
+            ro_qs = with_desk_trip_details(ro_qs.order_by("-submitted_at")[:50])
             serializer = TravelDeskApplicationListSerializer(ro_qs, many=True)
             return success_response(
                 message="Read-only global search results",
@@ -484,7 +503,7 @@ class TravelDeskApplicationListView(BranchFilterMixin, APIView):
         qs = qs.order_by(order_expr, '-id')
 
         paginator = StandardResultsSetPagination()
-        page = paginator.paginate_queryset(qs, request)
+        page = paginator.paginate_queryset(with_desk_trip_details(qs), request)
         serializer = TravelDeskApplicationListSerializer(page, many=True, context={'request': request})
 
         return paginated_response(

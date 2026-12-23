@@ -475,15 +475,31 @@ class TravelDeskApplicationListSerializer(serializers.ModelSerializer):
         return obj.get_status_display()
 
     def get_total_bookings(self, obj):
+        # Prefer the SQL annotation produced by annotate_booking_action_status(); fall back to a
+        # direct COUNT only when the queryset was not annotated (e.g. in tests or other callers).
+        total = getattr(obj, 'total_bookings', None)
+        if total is not None:
+            return total
         return Booking.objects.filter(trip_details__travel_application=obj).count()
 
     def get_pending_bookings(self, obj):
+        # general_pending_bookings (status='pending') + requested_bookings (status='requested')
+        # are both annotated by annotate_booking_action_status().
+        general = getattr(obj, 'general_pending_bookings', None)
+        requested = getattr(obj, 'requested_bookings', None)
+        if general is not None and requested is not None:
+            return general + requested
         return Booking.objects.filter(
             trip_details__travel_application=obj,
             status__in=["pending", "requested"]
         ).count()
 
     def get_booked_bookings(self, obj):
+        confirmed = getattr(obj, 'confirmed_bookings', None)
+        completed = getattr(obj, 'completed_bookings', None)
+        closed = getattr(obj, 'closed_bookings', None)
+        if confirmed is not None and completed is not None and closed is not None:
+            return confirmed + completed + closed
         return Booking.objects.filter(
             trip_details__travel_application=obj,
             status__in=["confirmed", "completed", "closed"]
@@ -515,7 +531,21 @@ class TravelDeskApplicationListSerializer(serializers.ModelSerializer):
         ).values_list('id', flat=True)
     
     def get_first_trip(self, obj):
-        trip = obj.trip_details.order_by("id").first()
+        # Use the prefetch cache produced by with_desk_trip_details() when available.
+        # Fall back to a DB query if the queryset was not prefetched.
+        # Cache the result on the instance so the four callers (from_location,
+        # to_location, departure_date, return_date) all share one lookup.
+        cached = getattr(obj, '_cached_first_trip', None)
+        # Sentinel so we can distinguish "cached as None" from "not cached yet".
+        if hasattr(obj, '_first_trip_resolved'):
+            return cached
+        trips = getattr(obj, 'desk_ordered_trips', None)
+        if trips is not None:
+            trip = trips[0] if trips else None
+        else:
+            trip = obj.trip_details.order_by("id").first()
+        obj._cached_first_trip = trip
+        obj._first_trip_resolved = True
         return trip
     
     def get_from_location(self, obj):
