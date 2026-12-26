@@ -56,7 +56,7 @@ def get_initial_claim_approver(tr):
 
 
 # -------------------------
-# Expense Item Serializer
+# Expense Item Serializer (write — used for validate & submit input)
 # -------------------------
 class ExpenseItemSerializer(serializers.ModelSerializer):
     expense_type = serializers.PrimaryKeyRelatedField(
@@ -88,10 +88,69 @@ class ExpenseItemSerializer(serializers.ModelSerializer):
 
     def get_expense_type_display(self, obj):
         et = getattr(obj, "expense_type", None)
-        # if obj is unsaved dict-like during validation, et may be instance or PK - handle both
         if hasattr(et, "name"):
             return et.name
         return None
+
+
+# -------------------------
+# Expense Item Read Serializer (read - used for GET claim detail responses)
+# -------------------------
+class ExpenseItemReadSerializer(serializers.ModelSerializer):
+    """
+    Read-only serializer for ExpenseItem that corrects the expense_type on
+    booking items.
+
+    Historic bug: the frontend used booking.booking_type (a TravelModeMaster PK)
+    as the expense_type value (an ExpenseTypeMaster PK). Because the two tables
+    have independent auto-increment sequences, a TravelModeMaster id of N collides
+    silently with an unrelated ExpenseTypeMaster row at id=N (e.g. TravelModeMaster
+    id=11 "Vehicle for Local Field Visit" → ExpenseTypeMaster id=11 "Miscellaneous").
+
+    For booking items (is_booking_expense=True, booking_id set) this serializer
+    re-derives the correct ExpenseTypeMaster via the booking's booking_category,
+    so the API response always returns the right type regardless of what was stored.
+    Non-booking (additional expense) items are returned as-is.
+    """
+    expense_type = serializers.SerializerMethodField()
+    expense_type_display = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ExpenseItem
+        fields = [
+            "id",
+            "expense_type",
+            "expense_type_display",
+            "expense_date",
+            "amount",
+            "has_receipt",
+            "receipt_file",
+            "is_self_certified",
+            "self_certified_reason",
+            "distance_km",
+            "vendor_name",
+            "bill_number",
+            "city_category",
+            "remarks",
+            "booking_id",
+            "is_booking_expense",
+        ]
+
+    def _get_effective_expense_type(self, obj):
+        if obj.is_booking_expense and obj.booking_id:
+            from apps.expenses.business_logic.claims import _resolve_expense_type_for_booking
+            resolved = _resolve_expense_type_for_booking(obj.booking_id)
+            if resolved is not None:
+                return resolved
+        return obj.expense_type
+
+    def get_expense_type(self, obj):
+        et = self._get_effective_expense_type(obj)
+        return et.pk if hasattr(et, "pk") else et
+
+    def get_expense_type_display(self, obj):
+        et = self._get_effective_expense_type(obj)
+        return et.name if hasattr(et, "name") else None
 
 
 # -------------------------
@@ -145,7 +204,7 @@ class ClaimFinanceActionLogSerializer(serializers.ModelSerializer):
 # Main Claim Serializer (list/detail)
 # -------------------------
 class ExpenseClaimSerializer(serializers.ModelSerializer):
-    items = ExpenseItemSerializer(many=True, read_only=True, required=False)
+    items = ExpenseItemReadSerializer(many=True, read_only=True, required=False)
     da_breakdown = DAIncidentalBreakdownSerializer(many=True, read_only=True)
     approval_flow = ClaimApprovalFlowSerializer(many=True, read_only=True)
     finance_action_logs = ClaimFinanceActionLogSerializer(many=True, read_only=True)
