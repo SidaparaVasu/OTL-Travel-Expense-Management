@@ -65,6 +65,69 @@ def _get_expense_type_name(etype) -> str:
     return str(etype).lower()
 
 
+# Maps TravelModeMaster.booking_category -> ExpenseTypeMaster.code.
+# booking_category is a stable enum; code is a stable unique key - both are
+# string constants that won't collide across tables the way integer PKs do.
+_BOOKING_CATEGORY_TO_EXPENSE_CODE = {
+    'accommodation': 'stay',
+    'conveyance':    'taxi',    # closest general match; covers all vehicle modes
+    # ticketing is intentionally absent - Flight vs Train must be resolved by mode name
+}
+
+_TICKETING_NAME_TO_EXPENSE_CODE = {
+    'train': 'train',
+    'flight': 'flight',
+}
+
+
+def _resolve_expense_type_for_booking(booking_id: int):
+    """
+    Given a Booking PK, return the ExpenseTypeMaster instance that correctly
+    represents that booking's travel category.
+
+    Resolution order:
+      1. Look up the Booking → booking_type (TravelModeMaster)
+      2. Use booking_category to find the right ExpenseTypeMaster.code
+      3. For 'ticketing', fall back to mode name substring match (train/flight)
+      4. Return None if the booking or its type cannot be resolved — the caller
+         will then keep whatever expense_type the frontend sent.
+
+    This avoids the silent PK collision where TravelModeMaster.id happens to
+    equal an unrelated ExpenseTypeMaster.id (e.g. id=11 is "Vehicle for Local
+    Field Visit" in TravelModeMaster but "Miscellaneous" in ExpenseTypeMaster).
+    """
+    from apps.travel.models import Booking
+    from apps.expenses.models import ExpenseTypeMaster
+
+    try:
+        booking = Booking.objects.select_related('booking_type').filter(id=booking_id).first()
+        if not booking or not booking.booking_type:
+            return None
+
+        category = booking.booking_type.booking_category
+        mode_name = (booking.booking_type.name or "").lower()
+
+        if category == 'ticketing':
+            # Flight and Train share the same booking_category; use mode name.
+            code = None
+            for keyword, expense_code in _TICKETING_NAME_TO_EXPENSE_CODE.items():
+                if keyword in mode_name:
+                    code = expense_code
+                    break
+            if not code:
+                code = 'flight'  # safe default for unrecognised ticketing modes
+        else:
+            code = _BOOKING_CATEGORY_TO_EXPENSE_CODE.get(category)
+
+        if not code:
+            return None  # 'bulk' or unknown category - keep frontend value
+
+        return ExpenseTypeMaster.objects.filter(code=code, is_active=True).first()
+
+    except Exception:
+        return None  # never break claim submission over a type resolution failure
+
+
 # --------------------------------------------------------------------
 # DA MASTER FETCH
 # --------------------------------------------------------------------
@@ -752,8 +815,24 @@ def compute_claim_totals_and_prepare(
         if item.get("booking_id"):
             prepare_booking_flag = True
 
+        # For booking items, derive expense_type from the booking itself rather than
+        # trusting the frontend value. The frontend's expense_type for booking rows
+        # comes from booking.booking_type (a TravelModeMaster PK) which collides with
+        # ExpenseTypeMaster PKs because the two tables have independent auto-increment
+        # sequences - e.g. TravelModeMaster id=11 ("Vehicle for Local Field Visit")
+        # maps to ExpenseTypeMaster id=11 ("Miscellaneous"), which is wrong.
+        #
+        # The correct approach: if a booking_id is present, look up the booking's
+        # booking_category and resolve to the matching ExpenseTypeMaster by code.
+        # This is the only safe cross-table link (both are stable string keys).
+        expense_type = item["expense_type"]
+        if prepare_booking_flag and item.get("booking_id"):
+            resolved = _resolve_expense_type_for_booking(item["booking_id"])
+            if resolved is not None:
+                expense_type = resolved
+
         prepared_items.append({
-            "expense_type": item["expense_type"],
+            "expense_type": expense_type,
             "expense_date": _date_from_str(item.get("expense_date")),
             "amount": amt,
             "booking_id": item.get("booking_id"), # Pass booking_id if present
