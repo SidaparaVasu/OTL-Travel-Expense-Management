@@ -25,9 +25,8 @@ import type {
 const TravelDeskDashboard: React.FC = () => {
   const { user } = useAuthStore();
 
-  const isGlobalTravelDesk = user?.roles?.some(
-    (r) => r.name === "Global Travel Desk"
-  ) ?? false;
+  const isGlobalTravelDesk =
+    user?.roles?.some((r) => r.name === "Global Travel Desk") ?? false;
 
   // State
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -55,8 +54,11 @@ const TravelDeskDashboard: React.FC = () => {
   const [sanctionNumber, setSanctionNumber] = useState("");
   const [readStatusFilter, setReadStatusFilter] = useState("all");
 
-  const [unapprovedApplications, setUnapprovedApplications] = useState<DashboardApplication[]>([]);
-  const [unapprovedPagination, setUnapprovedPagination] = useState<Pagination | null>(null);
+  const [unapprovedApplications, setUnapprovedApplications] = useState<
+    DashboardApplication[]
+  >([]);
+  const [unapprovedPagination, setUnapprovedPagination] =
+    useState<Pagination | null>(null);
   const [unapprovedLoading, setUnapprovedLoading] = useState(false);
   const [unapprovedPage, setUnapprovedPage] = useState(1);
 
@@ -105,7 +107,7 @@ const TravelDeskDashboard: React.FC = () => {
 
   // Debounced search query logic
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState(searchQuery);
-  
+
   useEffect(() => {
     // Trigger update only if query is empty (reset) or at least 2 chars
     if (searchQuery.length > 0 && searchQuery.length < 2) return;
@@ -125,7 +127,8 @@ const TravelDeskDashboard: React.FC = () => {
   // Debounced financial-identifier filters
   const [debouncedIoNumber, setDebouncedIoNumber] = useState(ioNumber);
   const [debouncedGlCode, setDebouncedGlCode] = useState(glCode);
-  const [debouncedSanctionNumber, setDebouncedSanctionNumber] = useState(sanctionNumber);
+  const [debouncedSanctionNumber, setDebouncedSanctionNumber] =
+    useState(sanctionNumber);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -138,43 +141,63 @@ const TravelDeskDashboard: React.FC = () => {
   }, [ioNumber, glCode, sanctionNumber]);
 
   // Fetch applications
-  const fetchApplications = useCallback(async (signal?: AbortSignal) => {
-    if (activeTab === "unapproved_trs") return;
-    try {
-      setLoading(true);
+  const fetchApplications = useCallback(
+    async (signal?: AbortSignal) => {
+      if (activeTab === "unapproved_trs") return;
+      try {
+        setLoading(true);
 
-      const response = await travelDeskAPI.applications.list(
-        {
-          page: currentPage,
-          status: statusFilter,
-          booking_action_status: bookingActionStatus === "all" ? undefined : bookingActionStatus,
-          search: debouncedSearchQuery,
-          is_global: isReadonlyGlobal ? undefined : isGlobalSearch,
-          is_readonly_global: isReadonlyGlobal ? true : undefined,
-          tab: (isGlobalSearch || isReadonlyGlobal) ? undefined : activeTab,
-          location: (isGlobalSearch || isReadonlyGlobal) ? undefined : locationFilter,
-          sort_by: sortBy,
-          io_number: debouncedIoNumber || undefined,
-          gl_code: debouncedGlCode || undefined,
-          sanction_number: debouncedSanctionNumber || undefined,
-          read_status: readStatusFilter !== "all" ? readStatusFilter : undefined,
-        },
-        { signal },
-      );
+        const response = await travelDeskAPI.applications.list(
+          {
+            page: currentPage,
+            status: statusFilter,
+            booking_action_status:
+              bookingActionStatus === "all" ? undefined : bookingActionStatus,
+            search: debouncedSearchQuery,
+            is_global: isReadonlyGlobal ? undefined : isGlobalSearch,
+            is_readonly_global: isReadonlyGlobal ? true : undefined,
+            tab: isGlobalSearch || isReadonlyGlobal ? undefined : activeTab,
+            location:
+              isGlobalSearch || isReadonlyGlobal ? undefined : locationFilter,
+            sort_by: sortBy,
+            io_number: debouncedIoNumber || undefined,
+            gl_code: debouncedGlCode || undefined,
+            sanction_number: debouncedSanctionNumber || undefined,
+            read_status:
+              readStatusFilter !== "all" ? readStatusFilter : undefined,
+          },
+          { signal },
+        );
 
-      if (response.success) {
-        setApplications(response.data);
-        setPagination(response.meta?.pagination || null);
+        if (response.success) {
+          setApplications(response.data);
+          setPagination(response.meta?.pagination || null);
+        }
+      } catch (err: any) {
+        // Ignore abort errors as they are intentional
+        if (err.name === "CanceledError" || err.name === "AbortError") return;
+        console.error("Failed to fetch applications:", err);
+        toast.error("Failed to load applications");
+      } finally {
+        setLoading(false);
       }
-    } catch (err: any) {
-      // Ignore abort errors as they are intentional
-      if (err.name === "CanceledError" || err.name === "AbortError") return;
-      console.error("Failed to fetch applications:", err);
-      toast.error("Failed to load applications");
-    } finally {
-      setLoading(false);
-    }
-  }, [currentPage, statusFilter, bookingActionStatus, debouncedSearchQuery, isGlobalSearch, isReadonlyGlobal, activeTab, locationFilter, sortBy, debouncedIoNumber, debouncedGlCode, debouncedSanctionNumber, readStatusFilter]);
+    },
+    [
+      currentPage,
+      statusFilter,
+      bookingActionStatus,
+      debouncedSearchQuery,
+      isGlobalSearch,
+      isReadonlyGlobal,
+      activeTab,
+      locationFilter,
+      sortBy,
+      debouncedIoNumber,
+      debouncedGlCode,
+      debouncedSanctionNumber,
+      readStatusFilter,
+    ],
+  );
 
   // Reset to page 1 when tab, location, or sort changes
   useEffect(() => {
@@ -200,29 +223,32 @@ const TravelDeskDashboard: React.FC = () => {
     return () => controller.abort();
   }, [fetchApplications]);
 
-  const fetchUnapprovedApplications = useCallback(async (signal?: AbortSignal) => {
-    try {
-      setUnapprovedLoading(true);
-      const response = await travelDeskAPI.applications.listUnapproved(
-        {
-          page: unapprovedPage,
-          search: debouncedSearchQuery,
-          location: locationFilter !== "all" ? locationFilter : undefined,
-          sort_by: sortBy,
-        },
-        { signal },
-      );
-      if (response.success) {
-        setUnapprovedApplications(response.data);
-        setUnapprovedPagination(response.meta?.pagination || null);
+  const fetchUnapprovedApplications = useCallback(
+    async (signal?: AbortSignal) => {
+      try {
+        setUnapprovedLoading(true);
+        const response = await travelDeskAPI.applications.listUnapproved(
+          {
+            page: unapprovedPage,
+            search: debouncedSearchQuery,
+            location: locationFilter !== "all" ? locationFilter : undefined,
+            sort_by: sortBy,
+          },
+          { signal },
+        );
+        if (response.success) {
+          setUnapprovedApplications(response.data);
+          setUnapprovedPagination(response.meta?.pagination || null);
+        }
+      } catch (err: any) {
+        if (err.name === "CanceledError" || err.name === "AbortError") return;
+        toast.error("Failed to load unapproved applications");
+      } finally {
+        setUnapprovedLoading(false);
       }
-    } catch (err: any) {
-      if (err.name === "CanceledError" || err.name === "AbortError") return;
-      toast.error("Failed to load unapproved applications");
-    } finally {
-      setUnapprovedLoading(false);
-    }
-  }, [unapprovedPage, debouncedSearchQuery, locationFilter, sortBy]);
+    },
+    [unapprovedPage, debouncedSearchQuery, locationFilter, sortBy],
+  );
 
   useEffect(() => {
     if (activeTab !== "unapproved_trs") return;
@@ -360,7 +386,7 @@ const TravelDeskDashboard: React.FC = () => {
 
   return (
     <div className="min-h-screen">
-      <div className="space-y-6">
+      <div className="space-y-3">
         {/* KPI Cards */}
         <KPICards stats={stats} isLoading={loading} />
 
@@ -380,7 +406,13 @@ const TravelDeskDashboard: React.FC = () => {
                 icon: Share2,
               },
               ...(isGlobalTravelDesk
-                ? [{ id: "unapproved_trs", label: "View Unapproved TRs", icon: EyeOff }]
+                ? [
+                    {
+                      id: "unapproved_trs",
+                      label: "View Unapproved TRs",
+                      icon: EyeOff,
+                    },
+                  ]
                 : []),
             ]}
           />
@@ -421,8 +453,14 @@ const TravelDeskDashboard: React.FC = () => {
 
         {/* Applications Table */}
         <ApplicationsTable
-          applications={activeTab === "unapproved_trs" ? unapprovedApplications : filteredApplications}
-          isLoading={activeTab === "unapproved_trs" ? unapprovedLoading : loading}
+          applications={
+            activeTab === "unapproved_trs"
+              ? unapprovedApplications
+              : filteredApplications
+          }
+          isLoading={
+            activeTab === "unapproved_trs" ? unapprovedLoading : loading
+          }
           expandedRow={expandedRow}
           onExpandRow={setExpandedRow}
           onView={handleView}
@@ -432,21 +470,19 @@ const TravelDeskDashboard: React.FC = () => {
         />
 
         {/* Pagination */}
-        {activeTab === "unapproved_trs" ? (
-          unapprovedPagination && (
-            <PaginationControls
-              pagination={unapprovedPagination}
-              onPageChange={setUnapprovedPage}
-            />
-          )
-        ) : (
-          pagination && (
-            <PaginationControls
-              pagination={pagination}
-              onPageChange={handlePageChange}
-            />
-          )
-        )}
+        {activeTab === "unapproved_trs"
+          ? unapprovedPagination && (
+              <PaginationControls
+                pagination={unapprovedPagination}
+                onPageChange={setUnapprovedPage}
+              />
+            )
+          : pagination && (
+              <PaginationControls
+                pagination={pagination}
+                onPageChange={handlePageChange}
+              />
+            )}
       </div>
 
       {/* Application Drawer */}

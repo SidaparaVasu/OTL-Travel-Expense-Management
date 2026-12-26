@@ -44,17 +44,25 @@ export const ApplicationsTable = ({
   onCancel,
 }) => {
   return (
-    <div className="bg-white rounded-md border shadow-[0_2px_2px_0_rgba(59,130,247,0.30)] overflow-hidden">
+    <div className="bg-white rounded-t-lg border overflow-hidden">
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow className="bg-white text-blue-500 whitespace-nowrap">
-              <TableHead className="text-blue-500">Travel Request ID & Purpose</TableHead>
+              <TableHead className="text-blue-500">
+                Travel Request ID & Purpose
+              </TableHead>
               <TableHead className="text-blue-500">Employee & Route</TableHead>
               <TableHead className="text-blue-500">Departure</TableHead>
-              <TableHead className="text-center text-blue-500">Action Status</TableHead>
-              <TableHead className="text-center text-blue-500">Bookings</TableHead>
-              <TableHead className="text-center text-blue-500 ">Actions</TableHead>
+              <TableHead className="text-center text-blue-500">
+                Action Status
+              </TableHead>
+              <TableHead className="text-center text-blue-500">
+                Bookings
+              </TableHead>
+              <TableHead className="text-center text-blue-500 ">
+                Actions
+              </TableHead>
             </TableRow>
           </TableHeader>
 
@@ -81,21 +89,31 @@ export const ApplicationsTable = ({
                             className={`h-2 w-2 rounded-full shrink-0 ${
                               app.is_read_by_me ? "bg-gray-300" : "bg-blue-500"
                             }`}
-                            title={app.is_read_by_me ? "Read by you" : "Unread by you"}
+                            title={
+                              app.is_read_by_me
+                                ? "Read by you"
+                                : "Unread by you"
+                            }
                           />
                           <p className="text-sm font-semibold">
-                            {app.travel_request_id || ''}
+                            {app.travel_request_id || ""}
                           </p>
                           {app.is_read_by_location && (
                             <span
                               className="text-[10px] px-1.5 py-0.5 rounded-full bg-green-100 text-green-700 font-medium shrink-0"
-                              title={app.read_by_name ? `Read by ${app.read_by_name}` : "Read by team"}
+                              title={
+                                app.read_by_name
+                                  ? `Read by ${app.read_by_name}`
+                                  : "Read by team"
+                              }
                             >
                               Team
                             </span>
                           )}
                         </div>
-                        <p className="text-sm truncate max-w-[300px]">{app.purpose}</p>
+                        <p className="text-sm truncate max-w-[300px]">
+                          {app.purpose}
+                        </p>
                       </div>
                     </TableCell>
 
@@ -105,7 +123,9 @@ export const ApplicationsTable = ({
                         <div className="text-sm">
                           <p>
                             {app.from_location}
-                            <span className="mx-2 text-muted-foreground">→</span>
+                            <span className="mx-2 text-muted-foreground">
+                              →
+                            </span>
                             {app.to_location}
                           </p>
                         </div>
@@ -121,10 +141,16 @@ export const ApplicationsTable = ({
                     <TableCell className="text-center">
                       <div className="flex flex-col items-center gap-1">
                         {/* <StatusBadge statusType="travel" status={app.status} /> */}
-                        {app.booking_action_status && app.booking_action_status !== "none" ? (
-                          <StatusBadge statusType="booking" status={app.booking_action_status} />
+                        {app.booking_action_status &&
+                        app.booking_action_status !== "none" ? (
+                          <StatusBadge
+                            statusType="booking"
+                            status={app.booking_action_status}
+                          />
                         ) : (
-                          <span className="text-muted-foreground text-xs">-</span>
+                          <span className="text-muted-foreground text-xs">
+                            -
+                          </span>
                         )}
                       </div>
                     </TableCell>
@@ -179,7 +205,9 @@ export const ApplicationsTable = ({
                               </Button>
                             </TooltipTrigger>
                             <TooltipContent>
-                              {app.is_read_by_me ? "Mark as Unread" : "Mark as Read"}
+                              {app.is_read_by_me
+                                ? "Mark as Unread"
+                                : "Mark as Read"}
                             </TooltipContent>
                           </Tooltip>
                         )}

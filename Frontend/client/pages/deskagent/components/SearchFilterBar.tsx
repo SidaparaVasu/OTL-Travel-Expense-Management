@@ -37,7 +37,7 @@ export const SearchFilterBar = ({
   readStatusFilter,
   onReadStatusFilterChange,
 }: any) => {
-  const [isFiltersVisible, setIsFiltersVisible] = useState(true);
+  const [isFiltersVisible, setIsFiltersVisible] = useState(false);
 
   const activeFilterCount = [
     // statusFilter && statusFilter !== "all" ? 1 : 0,
@@ -78,7 +78,7 @@ export const SearchFilterBar = ({
   ]);
 
   return (
-    <div className="bg-card rounded-b-lg border overflow-hidden mb-6">
+    <div className="bg-card rounded-b-lg border overflow-hidden">
       {/* Search row */}
       <div className="p-4 flex items-center gap-3">
         <div className="relative flex-1">
@@ -161,10 +161,6 @@ export const SearchFilterBar = ({
       {/* Filter row */}
       {isFiltersVisible && (
         <div className="border-t px-4 py-3 bg-white flex flex-col sm:flex-row items-center gap-4">
-          <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider shrink-0">
-            FILTER BY:
-          </span>
-
           <div className="flex flex-wrap items-center gap-3 flex-1">
             <Select value={sortBy} onValueChange={onSortChange}>
               <SelectTrigger className="w-full sm:w-[160px] h-9 text-sm bg-background">
@@ -180,26 +176,6 @@ export const SearchFilterBar = ({
                 </SelectItem>
               </SelectContent>
             </Select>
-
-            {/* {onStatusFilterChange && (
-              <Select
-                value={statusFilter || "pending_travel_desk"}
-                onValueChange={onStatusFilterChange}
-              >
-                <SelectTrigger className="w-full sm:w-[180px] h-9 text-sm bg-background">
-                  <SelectValue placeholder="TR Lifecycle Stage" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Any Lifecycle Stage</SelectItem>
-                  <SelectItem value="pending_travel_desk">Pending</SelectItem>
-                  <SelectItem value="booking_in_progress">
-                    In Progress
-                  </SelectItem>
-                  <SelectItem value="booked">Booked</SelectItem>
-                  <SelectItem value="completed">Completed</SelectItem>
-                </SelectContent>
-              </Select>
-            )} */}
 
             {onBookingActionStatusChange && (
               <Select
@@ -281,17 +257,17 @@ export const SearchFilterBar = ({
                 </SelectContent>
               </Select>
             )}
-          </div>
 
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleClearFilters}
-            className="h-9 text-xs bg-white text-black border border-slate-200 rounded-md hover:bg-slate-50 hover:text-black gap-1 shrink-0 ml-auto"
-          >
-            <X className="h-3 w-3" />
-            Clear all
-          </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleClearFilters}
+              className="h-9 text-xs bg-white text-black border border-slate-200 rounded-md hover:bg-slate-50 hover:text-black gap-1 shrink-0 ml-auto"
+            >
+              <X className="h-3 w-3" />
+              Clear all
+            </Button>
+          </div>
         </div>
       )}
     </div>

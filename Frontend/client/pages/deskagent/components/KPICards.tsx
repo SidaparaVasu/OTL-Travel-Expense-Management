@@ -1,7 +1,13 @@
-import React from 'react';
-import { Clock, AlertCircle, CheckCircle, Timer, TrendingUp } from 'lucide-react';
-import type { DashboardStats } from '@/src/types/travel-desk.types';
-import { formatHours } from '../utils/format';
+import React from "react";
+import {
+  Clock,
+  AlertCircle,
+  CheckCircle,
+  Timer,
+  TrendingUp,
+} from "lucide-react";
+import type { DashboardStats } from "@/src/types/travel-desk.types";
+import { formatHours } from "../utils/format";
 
 interface KPICardsProps {
   stats: DashboardStats | null;
@@ -9,14 +15,16 @@ interface KPICardsProps {
 }
 
 const KPICard = ({ title, value, icon: Icon, bgClass, iconColor }) => (
-  <div className="bg-white rounded-md border shadow-[0_2px_2px_0_rgba(59,130,247,0.30)] p-6 transition-all hover:shadow-md">
-    <div className="flex items-center gap-4">
-      <div className={`w-[70px] h-[70px] rounded-lg flex items-center justify-center ${bgClass}`}>
-        <Icon className={`h-7 w-7 ${iconColor}`} />
+  <div className="bg-white rounded-lg border py-1 px-1 transition-all">
+    <div className="flex items-center gap-2">
+      <div
+        className={`w-[40px] h-[40px] rounded-lg flex items-center justify-center ${bgClass}`}
+      >
+        <Icon className={`h-5 w-5 ${iconColor}`} />
       </div>
       <div>
-        <p className="text-2xl font-bold">{value}</p>
-        <p className="text-sm text-muted-foreground">{title}</p>
+        <p className="text-l font-bold">{value}</p>
+        <p className="text-xs text-muted-foreground">{title}</p>
       </div>
     </div>
   </div>
@@ -25,14 +33,14 @@ const KPICard = ({ title, value, icon: Icon, bgClass, iconColor }) => (
 export const KPICards: React.FC<KPICardsProps> = ({ stats, isLoading }) => {
   if (isLoading || !stats) {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5">
         {[...Array(5)].map((_, i) => (
           <div
             key={i}
-            className="bg-white rounded-md border shadow-[0_2px_2px_0_rgba(59,130,247,0.30)] p-6 animate-pulse"
+            className="bg-white rounded-lg border py-1 px-3 animate-pulse"
           >
-            <div className="h-6 w-20 bg-muted rounded mb-3" />
-            <div className="h-10 w-16 bg-muted rounded" />
+            <div className="h-3 w-20 bg-muted rounded mb-3" />
+            <div className="h-5 w-16 bg-muted rounded" />
           </div>
         ))}
       </div>
@@ -41,44 +49,46 @@ export const KPICards: React.FC<KPICardsProps> = ({ stats, isLoading }) => {
 
   const items = [
     {
-      title: 'Pending Applications',
+      title: "Pending Applications",
       value: stats.pending_travel_desk,
       icon: Clock,
-      bgClass: 'bg-blue-50',
-      iconColor: 'text-blue-600',
+      bgClass: "bg-blue-50",
+      iconColor: "text-blue-600",
     },
     {
-      title: 'Urgent (Overdue)',
+      title: "Urgent (Overdue)",
       value: stats.overdue_pending,
       icon: AlertCircle,
-      bgClass: 'bg-orange-50',
-      iconColor: 'text-orange-600',
+      bgClass: "bg-orange-50",
+      iconColor: "text-orange-600",
     },
     {
-      title: 'Booking in Progress',
+      title: "Booking in Progress",
       value: stats.booking_in_progress,
       icon: Timer,
-      bgClass: 'bg-purple-50',
-      iconColor: 'text-purple-600',
+      bgClass: "bg-purple-50",
+      iconColor: "text-purple-600",
     },
     {
-      title: 'Avg. Assignment Time',
-      value: stats.avg_td_response_hours ? formatHours(stats.avg_td_response_hours) : '—',
+      title: "Avg. Assignment Time",
+      value: stats.avg_td_response_hours
+        ? formatHours(stats.avg_td_response_hours)
+        : "—",
       icon: TrendingUp,
-      bgClass: 'bg-emerald-50',
-      iconColor: 'text-emerald-600',
+      bgClass: "bg-emerald-50",
+      iconColor: "text-emerald-600",
     },
     {
-      title: 'Completed',
+      title: "Completed",
       value: stats.completed,
       icon: CheckCircle,
-      bgClass: 'bg-green-50',
-      iconColor: 'text-green-600',
+      bgClass: "bg-green-50",
+      iconColor: "text-green-600",
     },
   ];
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-2">
       {items.map((item, idx) => (
         <KPICard key={idx} {...item} />
       ))}

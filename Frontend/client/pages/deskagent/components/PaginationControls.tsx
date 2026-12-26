@@ -69,7 +69,7 @@ export const PaginationControls: React.FC<PaginationControlsProps> = ({
   return (
     <div
       className="sticky bottom-0 left-0 right-0 bg-white 
-      rounded-b-md border shadow-[0_2px_2px_0_rgba(59,130,247,0.30)] overflow-hidden 
+      rounded-b-lg border overflow-hidden 
       bg-card mt-0 py-4 px-4 flex flex-col gap-3 
       md:flex-row md:items-center md:justify-between sm:gap-4 z-20"
       style={{ marginTop: "0px" }}

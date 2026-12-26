@@ -21,7 +21,7 @@ export function DashboardTabs({
   tabs,
 }: DashboardTabsProps) {
   return (
-    <div className="relative w-full border bg-white pt-2 rounded-t-lg">
+    <div className="relative w-full border bg-white rounded-t-lg">
       <div
         className="flex items-center"
         role="tablist"
