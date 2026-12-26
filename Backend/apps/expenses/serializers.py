@@ -139,11 +139,9 @@ class ExpenseItemReadSerializer(serializers.ModelSerializer):
         ]
 
     def _get_effective_expense_type(self, obj):
-        if obj.is_booking_expense and obj.booking_id:
-            from apps.expenses.business_logic.claims import _resolve_expense_type_for_booking
-            resolved = _resolve_expense_type_for_booking(obj.booking_id)
-            if resolved is not None:
-                return resolved
+        # Return the stored value as-is — do not auto-resolve from the booking.
+        # The applicant must select the expense type explicitly; overriding it
+        # server-side would silently change a value the user deliberately chose.
         return obj.expense_type
 
     def get_expense_type(self, obj):

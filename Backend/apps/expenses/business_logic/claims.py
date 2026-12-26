@@ -815,21 +815,10 @@ def compute_claim_totals_and_prepare(
         if item.get("booking_id"):
             prepare_booking_flag = True
 
-        # For booking items, derive expense_type from the booking itself rather than
-        # trusting the frontend value. The frontend's expense_type for booking rows
-        # comes from booking.booking_type (a TravelModeMaster PK) which collides with
-        # ExpenseTypeMaster PKs because the two tables have independent auto-increment
-        # sequences - e.g. TravelModeMaster id=11 ("Vehicle for Local Field Visit")
-        # maps to ExpenseTypeMaster id=11 ("Miscellaneous"), which is wrong.
-        #
-        # The correct approach: if a booking_id is present, look up the booking's
-        # booking_category and resolve to the matching ExpenseTypeMaster by code.
-        # This is the only safe cross-table link (both are stable string keys).
+        # Trust the expense_type the user selected — do not override it from
+        # the booking. Auto-resolving here would silently replace a value the
+        # applicant deliberately chose (e.g. "Fuel" for a conveyance booking).
         expense_type = item["expense_type"]
-        if prepare_booking_flag and item.get("booking_id"):
-            resolved = _resolve_expense_type_for_booking(item["booking_id"])
-            if resolved is not None:
-                expense_type = resolved
 
         prepared_items.append({
             "expense_type": expense_type,
