@@ -114,6 +114,7 @@ class ExpenseItemReadSerializer(serializers.ModelSerializer):
     """
     expense_type = serializers.SerializerMethodField()
     expense_type_display = serializers.SerializerMethodField()
+    booking_type_name = serializers.SerializerMethodField()
 
     class Meta:
         model = ExpenseItem
@@ -121,6 +122,7 @@ class ExpenseItemReadSerializer(serializers.ModelSerializer):
             "id",
             "expense_type",
             "expense_type_display",
+            "booking_type_name",
             "expense_date",
             "amount",
             "has_receipt",
@@ -151,6 +153,26 @@ class ExpenseItemReadSerializer(serializers.ModelSerializer):
     def get_expense_type_display(self, obj):
         et = self._get_effective_expense_type(obj)
         return et.name if hasattr(et, "name") else None
+
+    def get_booking_type_name(self, obj):
+        """
+        Return the travel mode name from the linked booking (e.g. "Guest House",
+        "CB – Pick-up and Drop"). This is what the frontend should show in the
+        "Travel Mode" column, not the expense type name.
+        Only populated for booking items; None for additional expenses.
+        """
+        if not obj.is_booking_expense or not obj.booking_id:
+            return None
+        from apps.travel.models import Booking
+        booking = Booking.objects.select_related(
+            'booking_type', 'sub_option'
+        ).filter(id=obj.booking_id).first()
+        if not booking:
+            return None
+        parts = [booking.booking_type.name] if booking.booking_type else []
+        if booking.sub_option:
+            parts.append(booking.sub_option.name)
+        return " – ".join(parts) if parts else None
 
 
 # -------------------------

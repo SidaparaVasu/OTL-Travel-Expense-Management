@@ -293,7 +293,10 @@ export default function CreateClaimApplicationPage() {
             bookings.push({
               ...expenseItem,
               bookingId: bookingId,
-              typeName: item.expense_type_display || "", // Backend returns expense_type_display
+              // booking_type_name is the actual travel mode (e.g. "Guest House",
+              // "CB – Pick-up and Drop"). Fall back to expense_type_display only
+              // if not present (older API responses without this field).
+              typeName: item.booking_type_name || item.expense_type_display || "",
               subType: "", // Not available in edit mode
               estimated: item.estimated_cost || item.amount || 0,
               booking_file: item.receipt_file || item.receipt_url || null,
