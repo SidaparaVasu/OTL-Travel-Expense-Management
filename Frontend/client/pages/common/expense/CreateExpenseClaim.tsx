@@ -59,7 +59,7 @@ export default function CreateExpenseClaim() {
     if (selectedApp && selectedApp.bookings) {
       const items: ExpenseItem[] = selectedApp.bookings.map((booking) => ({
         booking_id: booking.id,
-        expense_type: booking.booking_type,
+        expense_type: "",  // intentionally blank — user must select explicitly
         estimated_cost: booking.estimated_cost,
         actual_cost: booking.estimated_cost,
         has_receipt: false,

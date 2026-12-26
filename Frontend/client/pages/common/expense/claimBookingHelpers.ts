@@ -46,7 +46,7 @@ export function buildClaimableBookingRow(booking: ClaimBookingLike, trip: any) {
 
   return {
     bookingId: booking.id,
-    expense_type: booking.booking_type_id || booking.booking_type || "",
+    expense_type: "",  // intentionally blank — user must select explicitly
     expense_date: trip?.departure_date || "",
     typeName: booking.booking_type_name || "",
     subType: booking.sub_option_name || "",
